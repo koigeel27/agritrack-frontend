@@ -1,0 +1,220 @@
+<script setup lang="ts">
+import { useAuthStore } from '~/stores/auth'
+import { useCropsStore } from '~/stores/crops'
+import { useHarvestsStore } from '~/stores/harvests'
+
+useHead({ title: 'Dashboard' })
+
+const auth = useAuthStore()
+const crops = useCropsStore()
+const harvests = useHarvestsStore()
+const insights = reactive(useHarvestInsights())
+
+onMounted(() => {
+  crops.fetchAll()
+  harvests.fetchAll()
+})
+
+const recent = computed(() => harvests.items.slice(0, 5))
+const columns = computed(() => [
+  { key: 'harvest_date', label: 'Date' },
+  { key: 'crop_name', label: 'Crop' },
+  ...(auth.isAdmin ? [{ key: 'owner_name', label: 'Farmer' }] : []),
+  { key: 'quantity_kg', label: 'Quantity', align: 'right' as const }
+])
+</script>
+
+<template>
+  <div>
+    <h1>Dashboard</h1>
+    <p v-if="auth.isAdmin" class="alert info">You are viewing every farmer's records. Admin access is read-only.</p>
+    <p v-else class="muted">Welcome, {{ auth.user?.full_name }}.</p>
+
+    <div class="kpi-strip" role="group" aria-label="Summary">
+      <DashboardKpiCard label="Crops" icon="sprout" :value="crops.total" :hint="insights.cropsHint" />
+      <DashboardKpiCard label="Harvest records" icon="records" :value="harvests.items.length" :hint="insights.recordsHint" />
+      <DashboardKpiCard
+        label="Total harvested"
+        icon="weight"
+        :value="formatKg(harvests.allTotalKg)"
+        :hint="insights.totalHint"
+        :trend="insights.monthTrend"
+      />
+      <DashboardKpiCard label="Latest harvest" icon="calendar" :value="formatDate(harvests.latestDate)" :hint="insights.latestHint" />
+    </div>
+
+    <section v-if="insights.hasHarvests" aria-labelledby="trend-title">
+      <h2 id="trend-title">Harvest yield over time</h2>
+      <div class="card trend-card">
+        <div class="trend-card__head">
+          <div>
+            <p class="trend-card__value">{{ formatKg(harvests.allTotalKg) }}</p>
+            <p class="trend-card__range">{{ insights.trendRange }}</p>
+          </div>
+          <div class="seg" role="group" aria-label="Group harvests by">
+            <button type="button" class="seg__btn" :aria-pressed="insights.period === 'weekly'" @click="insights.period = 'weekly'">Weekly</button>
+            <button type="button" class="seg__btn" :aria-pressed="insights.period === 'monthly'" @click="insights.period = 'monthly'">Monthly</button>
+          </div>
+        </div>
+        <DashboardTrendChart
+          v-if="insights.trend.length > 1"
+          :points="insights.trend"
+          :label="`Harvest yield by ${insights.period === 'weekly' ? 'week' : 'month'}`"
+        />
+        <p v-else class="muted trend-card__empty">
+          Harvests logged in two or more {{ insights.period === 'weekly' ? 'weeks' : 'months' }} will appear here as a trend.
+        </p>
+      </div>
+    </section>
+
+    <section v-if="insights.hasHarvests" aria-labelledby="mix-title">
+      <h2 id="mix-title">Where the harvest comes from</h2>
+      <div class="insight-grid">
+        <div class="card">
+          <h3 class="card-title">Yield by crop</h3>
+          <DashboardBarList :rows="insights.byCrop" />
+        </div>
+        <div class="card">
+          <h3 class="card-title">Yield by category</h3>
+          <DashboardDonutChart :slices="insights.byCategory" :total="harvests.allTotalKg" />
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="recent-title">
+      <h2 id="recent-title">Recent harvests</h2>
+      <StatusMessage
+        :loading="harvests.loading"
+        :error="harvests.error"
+        :empty="!harvests.items.length"
+        empty-text="No harvests recorded yet."
+      >
+        <NuxtLink v-if="auth.isFarmer" class="btn" to="/harvests/new">Log your first harvest</NuxtLink>
+      </StatusMessage>
+      <DataTable v-if="recent.length" caption="Five most recent harvests" :columns="columns" :rows="recent">
+        <template #harvest_date="{ row }">{{ formatDate(row.harvest_date) }}</template>
+        <template #quantity_kg="{ row }">{{ formatKg(row.quantity_kg) }}</template>
+      </DataTable>
+    </section>
+
+    <section v-if="crops.items.length" aria-labelledby="status-title">
+      <h2 id="status-title">Crop status</h2>
+      <DashboardCropOverview :rows="insights.cropRows" :show-owner="auth.isAdmin" />
+    </section>
+
+    <div v-if="auth.isFarmer" class="actions">
+      <NuxtLink class="btn" to="/harvests/new">Log harvest</NuxtLink>
+      <NuxtLink class="btn secondary" to="/crops/new">Add crop</NuxtLink>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Summary strip: four cells joined by 1px rules inside one rounded frame. */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--border);
+  box-shadow: 0 3px 12px rgba(28, 54, 35, 0.035);
+}
+
+.trend-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 14px;
+}
+
+.trend-card__value,
+.trend-card__range {
+  margin: 0;
+}
+
+.trend-card__value {
+  color: var(--green-950);
+  font-size: 1.9rem;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-card__range {
+  margin-top: 2px;
+  color: #5f6d64;
+  font-size: 0.86rem;
+}
+
+.trend-card__empty {
+  margin: 0;
+}
+
+/* Weekly / Monthly switch */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--sage-100);
+}
+
+.seg__btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #3b5141;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.seg__btn:hover {
+  background: rgba(22, 163, 74, 0.1);
+  transform: none;
+}
+
+.seg__btn[aria-pressed='true'] {
+  background: var(--brand-deep);
+  color: #fff;
+}
+
+.insight-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.card-title {
+  margin: 0 0 18px;
+  font-size: 1rem;
+}
+
+@media (max-width: 1020px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .insight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trend-card__value {
+    font-size: 1.6rem;
+  }
+}
+</style>
