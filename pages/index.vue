@@ -22,15 +22,37 @@ const columns = computed(() => [
   ...(auth.isAdmin ? [{ key: 'owner_name', label: 'Farmer' }] : []),
   { key: 'quantity_kg', label: 'Quantity', align: 'right' as const }
 ])
+
+function retryDashboard() {
+  crops.fetchAll()
+  harvests.fetchAll()
+}
 </script>
 
 <template>
   <div>
     <h1>Dashboard</h1>
     <p v-if="auth.isAdmin" class="alert info">You are viewing every farmer's records. Admin access is read-only.</p>
-    <p v-else class="muted">Welcome, {{ auth.user?.full_name }}.</p>
+    <nav v-if="auth.isFarmer" class="quick-actions" aria-label="Quick actions">
+      <NuxtLink class="quick-action" to="/harvests/new">
+        <AppIcon name="harvests" />
+        <span>Log harvest</span>
+      </NuxtLink>
+      <NuxtLink class="quick-action" to="/crops/new">
+        <AppIcon name="crops" />
+        <span>Add crop</span>
+      </NuxtLink>
+      <button type="button" class="quick-action" disabled aria-label="Calendar, not available yet">
+        <AppIcon name="calendar" />
+        <span>Calendar</span>
+      </button>
+      <NuxtLink class="quick-action" to="/#analytics">
+        <AppIcon name="reports" />
+        <span>Reports</span>
+      </NuxtLink>
+    </nav>
 
-    <div class="kpi-strip" role="group" aria-label="Summary">
+    <div v-if="!crops.loading && !harvests.loading && !crops.error && !harvests.error" class="kpi-strip" role="group" aria-label="Summary">
       <DashboardKpiCard label="Crops" icon="sprout" :value="crops.total" :hint="insights.cropsHint" />
       <DashboardKpiCard label="Harvest records" icon="records" :value="harvests.items.length" :hint="insights.recordsHint" />
       <DashboardKpiCard
@@ -43,43 +65,45 @@ const columns = computed(() => [
       <DashboardKpiCard label="Latest harvest" icon="calendar" :value="formatDate(harvests.latestDate)" :hint="insights.latestHint" />
     </div>
 
-    <section v-if="insights.hasHarvests" aria-labelledby="trend-title">
-      <h2 id="trend-title">Harvest yield over time</h2>
-      <div class="card trend-card">
-        <div class="trend-card__head">
-          <div>
-            <p class="trend-card__value">{{ formatKg(harvests.allTotalKg) }}</p>
-            <p class="trend-card__range">{{ insights.trendRange }}</p>
+    <div id="analytics">
+      <section v-if="insights.hasHarvests" aria-labelledby="trend-title">
+        <h2 id="trend-title">Harvest yield over time</h2>
+        <div class="card trend-card">
+          <div class="trend-card__head">
+            <div>
+              <p class="trend-card__value">{{ formatKg(harvests.allTotalKg) }}</p>
+              <p class="trend-card__range">{{ insights.trendRange }}</p>
+            </div>
+            <div class="seg" role="group" aria-label="Group harvests by">
+              <button type="button" class="seg__btn" :aria-pressed="insights.period === 'weekly'" @click="insights.period = 'weekly'">Weekly</button>
+              <button type="button" class="seg__btn" :aria-pressed="insights.period === 'monthly'" @click="insights.period = 'monthly'">Monthly</button>
+            </div>
           </div>
-          <div class="seg" role="group" aria-label="Group harvests by">
-            <button type="button" class="seg__btn" :aria-pressed="insights.period === 'weekly'" @click="insights.period = 'weekly'">Weekly</button>
-            <button type="button" class="seg__btn" :aria-pressed="insights.period === 'monthly'" @click="insights.period = 'monthly'">Monthly</button>
-          </div>
+          <DashboardTrendChart
+            v-if="insights.trend.length > 1"
+            :points="insights.trend"
+            :label="`Harvest yield by ${insights.period === 'weekly' ? 'week' : 'month'}`"
+          />
+          <p v-else class="muted trend-card__empty">
+            Harvests logged in two or more {{ insights.period === 'weekly' ? 'weeks' : 'months' }} will appear here as a trend.
+          </p>
         </div>
-        <DashboardTrendChart
-          v-if="insights.trend.length > 1"
-          :points="insights.trend"
-          :label="`Harvest yield by ${insights.period === 'weekly' ? 'week' : 'month'}`"
-        />
-        <p v-else class="muted trend-card__empty">
-          Harvests logged in two or more {{ insights.period === 'weekly' ? 'weeks' : 'months' }} will appear here as a trend.
-        </p>
-      </div>
-    </section>
+      </section>
 
-    <section v-if="insights.hasHarvests" aria-labelledby="mix-title">
-      <h2 id="mix-title">Where the harvest comes from</h2>
-      <div class="insight-grid">
-        <div class="card">
-          <h3 class="card-title">Yield by crop</h3>
-          <DashboardBarList :rows="insights.byCrop" />
+      <section v-if="insights.hasHarvests" aria-labelledby="mix-title">
+        <h2 id="mix-title">Where the harvest comes from</h2>
+        <div class="insight-grid">
+          <div class="card">
+            <h3 class="card-title">Yield by crop</h3>
+            <DashboardBarList :rows="insights.byCrop" />
+          </div>
+          <div class="card">
+            <h3 class="card-title">Yield by category</h3>
+            <DashboardDonutChart :slices="insights.byCategory" :total="harvests.allTotalKg" />
+          </div>
         </div>
-        <div class="card">
-          <h3 class="card-title">Yield by category</h3>
-          <DashboardDonutChart :slices="insights.byCategory" :total="harvests.allTotalKg" />
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <section aria-labelledby="recent-title">
       <h2 id="recent-title">Recent harvests</h2>
@@ -88,6 +112,8 @@ const columns = computed(() => [
         :error="harvests.error"
         :empty="!harvests.items.length"
         empty-text="No harvests recorded yet."
+        retryable
+        @retry="retryDashboard"
       >
         <NuxtLink v-if="auth.isFarmer" class="btn" to="/harvests/new">Log your first harvest</NuxtLink>
       </StatusMessage>
@@ -97,15 +123,20 @@ const columns = computed(() => [
       </DataTable>
     </section>
 
-    <section v-if="crops.items.length" aria-labelledby="status-title">
+    <section aria-labelledby="status-title">
       <h2 id="status-title">Crop status</h2>
-      <DashboardCropOverview :rows="insights.cropRows" :show-owner="auth.isAdmin" />
+      <StatusMessage
+        :loading="crops.loading"
+        :error="crops.error"
+        :empty="!crops.items.length"
+        empty-text="No crops recorded yet."
+        retryable
+        @retry="retryDashboard"
+      >
+        <NuxtLink v-if="auth.isFarmer" class="btn" to="/crops/new">Add your first crop</NuxtLink>
+      </StatusMessage>
+      <DashboardCropOverview v-if="crops.items.length" :rows="insights.cropRows" :show-owner="auth.isAdmin" />
     </section>
-
-    <div v-if="auth.isFarmer" class="actions">
-      <NuxtLink class="btn" to="/harvests/new">Log harvest</NuxtLink>
-      <NuxtLink class="btn secondary" to="/crops/new">Add crop</NuxtLink>
-    </div>
   </div>
 </template>
 
@@ -165,7 +196,7 @@ const columns = computed(() => [
 }
 
 .seg__btn {
-  min-height: 36px;
+  min-height: 48px;
   padding: 6px 14px;
   border: 0;
   border-radius: 7px;

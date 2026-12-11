@@ -7,6 +7,7 @@ useHead({ title: 'Crops' })
 const auth = useAuthStore()
 const crops = useCropsStore()
 const { readError } = useApi()
+const deleteMode = useState('agritrack-delete-mode', () => false)
 const actionError = ref('')
 const actionOk = ref('')
 const deletingId = ref<number | null>(null)
@@ -14,6 +15,10 @@ const cropToDelete = ref<{ id: number; name: string } | null>(null)
 const deleteError = ref('')
 
 onMounted(() => crops.fetchAll())
+
+function retryCrops() {
+  crops.fetchAll()
+}
 
 const columns = computed(() => [
   { key: 'name', label: 'Crop' },
@@ -69,7 +74,17 @@ async function removeCrop() {
       <h1>Crops</h1>
       <NuxtLink v-if="auth.isFarmer" class="btn" to="/crops/new">Add crop</NuxtLink>
     </div>
-    <StatusMessage :loading="crops.loading" :error="crops.error" :empty="!crops.items.length" empty-text="No crops yet.">
+    <p v-if="deleteMode && auth.isFarmer" class="alert info" role="status">
+      Delete mode is on. Choose a delete icon to remove a crop. Edit actions remain available.
+    </p>
+    <StatusMessage
+      :loading="crops.loading"
+      :error="crops.error"
+      :empty="!crops.items.length"
+      empty-text="No crops yet."
+      retryable
+      @retry="retryCrops"
+    >
       <NuxtLink v-if="auth.isFarmer" class="btn" to="/crops/new">Add your first crop</NuxtLink>
     </StatusMessage>
     <p v-if="actionOk" class="alert success" role="status">{{ actionOk }}</p>
@@ -79,14 +94,24 @@ async function removeCrop() {
       <template #field_location="{ row }">{{ row.field_location || '—' }}</template>
       <template #actions="{ row }">
         <div class="row-actions">
-          <NuxtLink class="btn secondary" :to="`/crops/${row.id}/edit`" :aria-label="`Edit ${row.name}`">Edit</NuxtLink>
+          <NuxtLink
+            class="btn secondary icon-action"
+            :to="`/crops/${row.id}/edit`"
+            :aria-label="`Edit ${row.name}`"
+            :title="`Edit ${row.name}`"
+          ><AppIcon name="edit" /></NuxtLink>
           <button
             type="button"
-            class="btn danger"
+            class="btn danger icon-action"
+            :class="{ 'delete-action--highlighted': deleteMode }"
             :disabled="deletingId !== null"
             :aria-label="`Delete ${row.name}`"
+            :title="`Delete ${row.name}`"
             @click="requestCropDelete(row.id, row.name)"
-          >{{ deletingId === row.id ? 'Deleting…' : 'Delete' }}</button>
+          >
+            <span v-if="deletingId === row.id" class="sr-only">Deleting…</span>
+            <AppIcon v-else name="delete" />
+          </button>
         </div>
       </template>
     </DataTable>

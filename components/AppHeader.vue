@@ -6,11 +6,72 @@ import { useHarvestsStore } from '~/stores/harvests'
 const auth = useAuthStore()
 const crops = useCropsStore()
 const harvests = useHarvestsStore()
-const open = ref(false)
 const route = useRoute()
+const open = ref(false)
+const actionMenuOpen = ref(false)
+const actionMenuRoot = ref<HTMLElement | null>(null)
+const actionButton = ref<HTMLButtonElement | null>(null)
+const deleteMode = useState('agritrack-delete-mode', () => false)
 const signedOut = computed(() => !auth.isLoggedIn)
+const firstName = computed(() => auth.user?.full_name.trim().split(/\s+/)[0] || 'farmer')
+const greeting = ref('')
+let greetingTimer: number | undefined
+let preserveDeleteModeOnNavigation = false
 
-watch(() => route.path, () => { open.value = false })
+const bottomLinks = [
+  { label: 'Dashboard', to: '/', icon: 'dashboard' },
+  { label: 'Crops', to: '/crops', icon: 'crops' },
+  { label: 'Harvests', to: '/harvests', icon: 'harvests' }
+] as const
+
+function getGreeting() {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
+}
+
+function updateGreeting() {
+  greeting.value = getGreeting()
+}
+
+function isActive(path: string) {
+  return path === '/' ? route.path === '/' : route.path === path || route.path.startsWith(`${path}/`)
+}
+
+function closeActionMenu() {
+  actionMenuOpen.value = false
+}
+
+async function toggleDeleteMode() {
+  const nextMode = !deleteMode.value
+  closeActionMenu()
+  if (nextMode && route.path === '/') {
+    preserveDeleteModeOnNavigation = true
+    await navigateTo('/crops')
+  }
+  deleteMode.value = nextMode
+}
+
+function handleOutsidePointer(event: PointerEvent) {
+  if (event.target instanceof Node && actionMenuRoot.value && !actionMenuRoot.value.contains(event.target)) {
+    closeActionMenu()
+  }
+}
+
+function handleEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape' && actionMenuOpen.value) {
+    closeActionMenu()
+    actionButton.value?.focus()
+  }
+}
+
+watch(() => route.path, () => {
+  open.value = false
+  actionMenuOpen.value = false
+  if (preserveDeleteModeOnNavigation) preserveDeleteModeOnNavigation = false
+  else deleteMode.value = false
+})
 
 async function logout() {
   auth.logout()
@@ -18,18 +79,43 @@ async function logout() {
   harvests.$reset()
   await navigateTo('/login')
 }
+
+onMounted(() => {
+  updateGreeting()
+  greetingTimer = window.setInterval(updateGreeting, 60_000)
+  document.addEventListener('pointerdown', handleOutsidePointer)
+  document.addEventListener('keydown', handleEscape)
+})
+
+onBeforeUnmount(() => {
+  if (greetingTimer !== undefined) window.clearInterval(greetingTimer)
+  document.removeEventListener('pointerdown', handleOutsidePointer)
+  document.removeEventListener('keydown', handleEscape)
+})
 </script>
 
 <template>
-  <header class="site-header">
+  <header class="site-header" :class="{ 'site-header--farmer': auth.isFarmer }">
     <div class="container bar">
       <NuxtLink to="/" class="brand" :class="{ 'brand--signed-out': signedOut }">
         <img class="brand-logo" src="/agritrack-mark.png" alt="AgriTrack logo">
         <span>AgriTrack</span>
       </NuxtLink>
+      <button v-if="auth.isFarmer" type="button" class="farmer-mobile-signout" @click="logout">Sign out</button>
       <template v-if="auth.isLoggedIn">
-        <button class="nav-toggle" :aria-expanded="open" aria-controls="main-nav" @click="open = !open">Menu</button>
-        <nav id="main-nav" class="nav" :class="{ open }" aria-label="Main navigation">
+        <button
+          v-if="!auth.isFarmer"
+          class="nav-toggle"
+          :aria-expanded="open"
+          aria-controls="main-nav"
+          @click="open = !open"
+        >Menu</button>
+        <nav
+          id="main-nav"
+          class="nav"
+          :class="{ open, 'nav--farmer': auth.isFarmer }"
+          aria-label="Main navigation"
+        >
           <NuxtLink to="/">Dashboard</NuxtLink>
           <NuxtLink to="/crops">Crops</NuxtLink>
           <NuxtLink to="/harvests">Harvests</NuxtLink>
@@ -39,5 +125,60 @@ async function logout() {
         </nav>
       </template>
     </div>
+    <div v-if="auth.isFarmer" class="container farmer-greeting-row">
+      <p class="farmer-greeting">{{ greeting }}, {{ firstName }}</p>
+      <div ref="actionMenuRoot" class="farmer-actions">
+        <button
+          ref="actionButton"
+          type="button"
+          class="farmer-add-button"
+          aria-label="Open actions"
+          aria-controls="farmer-action-menu"
+          :aria-expanded="actionMenuOpen"
+          @click="actionMenuOpen = !actionMenuOpen"
+        >
+          <AppIcon name="plus" :size="26" />
+        </button>
+        <div v-if="actionMenuOpen" id="farmer-action-menu" class="farmer-action-menu">
+          <NuxtLink class="farmer-action-menu__item" to="/crops/new" @click="closeActionMenu">
+            <AppIcon name="crops" :size="20" /> Add crop
+          </NuxtLink>
+          <NuxtLink class="farmer-action-menu__item" to="/harvests/new" @click="closeActionMenu">
+            <AppIcon name="harvests" :size="20" /> Log harvest
+          </NuxtLink>
+          <button
+            type="button"
+            class="farmer-action-menu__item"
+            :class="{ 'is-active': deleteMode }"
+            :aria-pressed="deleteMode"
+            @click="toggleDeleteMode"
+          >
+            <AppIcon name="delete" :size="20" /> Delete
+          </button>
+        </div>
+      </div>
+    </div>
   </header>
+  <nav v-if="auth.isFarmer" class="farmer-bottom-nav" aria-label="Farmer navigation">
+    <NuxtLink
+      v-for="item in bottomLinks"
+      :key="item.to"
+      class="farmer-bottom-nav__link"
+      :class="{ 'is-active': isActive(item.to) }"
+      :to="item.to"
+      :aria-current="isActive(item.to) ? 'page' : undefined"
+    >
+      <AppIcon :name="item.icon" />
+      <span>{{ item.label }}</span>
+    </NuxtLink>
+    <button
+      type="button"
+      class="farmer-bottom-nav__link"
+      disabled
+      aria-label="Calendar, available in a later step"
+    >
+      <AppIcon name="calendar" />
+      <span>Calendar</span>
+    </button>
+  </nav>
 </template>

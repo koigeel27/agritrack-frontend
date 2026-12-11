@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
-useHead({ title: 'Sign in' })
+useHead({ title: 'Sign in', bodyAttrs: { class: 'login-screen' } })
 definePageMeta({ layout: 'default' })
 
 const auth = useAuthStore()

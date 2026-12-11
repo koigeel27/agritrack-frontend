@@ -9,6 +9,7 @@ const auth = useAuthStore()
 const crops = useCropsStore()
 const harvests = useHarvestsStore()
 const { readError } = useApi()
+const deleteMode = useState('agritrack-delete-mode', () => false)
 const actionError = ref('')
 const actionOk = ref('')
 const deletingId = ref<number | null>(null)
@@ -19,6 +20,11 @@ onMounted(() => {
   crops.fetchAll()
   harvests.fetchAll()
 })
+
+function retryHarvests() {
+  crops.fetchAll()
+  harvests.fetchAll()
+}
 
 const cropOptions = computed(() => [
   { value: 'all', label: 'All crops' },
@@ -81,11 +87,16 @@ async function removeHarvest() {
     <div class="filter">
       <SelectField id="crop-filter" v-model="harvests.cropFilter" label="Filter by crop" :options="cropOptions" />
     </div>
+    <p v-if="deleteMode && auth.isFarmer" class="alert info" role="status">
+      Delete mode is on. Choose a delete icon to remove a harvest. Edit actions remain available.
+    </p>
     <StatusMessage
       :loading="harvests.loading"
       :error="harvests.error"
       :empty="!harvests.filtered.length"
       empty-text="No harvests found."
+      retryable
+      @retry="retryHarvests"
     >
       <NuxtLink v-if="auth.isFarmer" class="btn" to="/harvests/new">Log a harvest</NuxtLink>
     </StatusMessage>
@@ -100,17 +111,23 @@ async function removeHarvest() {
         <template #actions="{ row }">
           <div class="row-actions">
             <NuxtLink
-              class="btn secondary"
+              class="btn secondary icon-action"
               :to="`/harvests/${row.id}/edit`"
               :aria-label="`Edit ${row.crop_name} harvest of ${formatDate(row.harvest_date)}`"
-            >Edit</NuxtLink>
+              :title="`Edit ${row.crop_name} harvest`"
+            ><AppIcon name="edit" /></NuxtLink>
             <button
               type="button"
-              class="btn danger"
+              class="btn danger icon-action"
+              :class="{ 'delete-action--highlighted': deleteMode }"
               :disabled="deletingId !== null"
               :aria-label="`Delete ${row.crop_name} harvest of ${formatDate(row.harvest_date)}`"
+              :title="`Delete ${row.crop_name} harvest`"
               @click="requestHarvestDelete(row.id, `${row.crop_name}, ${formatDate(row.harvest_date)}`)"
-            >{{ deletingId === row.id ? 'Deleting…' : 'Delete' }}</button>
+            >
+              <span v-if="deletingId === row.id" class="sr-only">Deleting…</span>
+              <AppIcon v-else name="delete" />
+            </button>
           </div>
         </template>
       </DataTable>
