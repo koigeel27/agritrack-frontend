@@ -1290,6 +1290,10 @@ table tbody tr {
   cursor: pointer;
 }
 
+.site-header .farmer-action-menu__item {
+  color: var(--ink);
+}
+
 .farmer-action-menu__item:hover,
 .farmer-action-menu__item.is-active {
   background: var(--sage-50);
