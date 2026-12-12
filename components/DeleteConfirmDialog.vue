@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const props = defineProps<{
+  id: string
   open: boolean
   title: string
   description: string
@@ -35,20 +36,31 @@ function handleCancel(event: Event) {
   }
   emit('cancel')
 }
+
+function handleEscape(event: KeyboardEvent) {
+  event.preventDefault()
+  if (!props.pending) emit('cancel')
+}
+
+function handleBackdropClick(event: MouseEvent) {
+  if (event.target === dialog.value) handleCancel(event)
+}
 </script>
 
 <template>
   <dialog
     ref="dialog"
     class="confirm-dialog"
-    aria-labelledby="delete-dialog-title"
-    aria-describedby="delete-dialog-description"
+    :aria-labelledby="`${id}-title`"
+    :aria-describedby="`${id}-description`"
     @cancel="handleCancel"
+    @keydown.esc="handleEscape"
+    @click="handleBackdropClick"
   >
     <div class="confirm-dialog__content">
       <span class="confirm-dialog__icon" aria-hidden="true">!</span>
-      <h2 id="delete-dialog-title">{{ title }}</h2>
-      <p id="delete-dialog-description">{{ description }}</p>
+      <h2 :id="`${id}-title`">{{ title }}</h2>
+      <p :id="`${id}-description`">{{ description }}</p>
       <p v-if="error" class="alert error confirm-dialog__error" role="alert">{{ error }}</p>
       <div class="confirm-dialog__actions">
         <button type="button" class="btn secondary" :disabled="pending" @click="emit('cancel')">

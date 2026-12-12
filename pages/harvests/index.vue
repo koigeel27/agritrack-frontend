@@ -9,6 +9,7 @@ const auth = useAuthStore()
 const crops = useCropsStore()
 const harvests = useHarvestsStore()
 const { readError } = useApi()
+const { openHarvestCreate, openHarvestEdit } = useRecordDialogs()
 const deleteMode = useState('agritrack-delete-mode', () => false)
 const actionError = ref('')
 const actionOk = ref('')
@@ -82,7 +83,7 @@ async function removeHarvest() {
   <div>
     <div class="toolbar">
       <h1>Harvests</h1>
-      <NuxtLink v-if="auth.isFarmer" class="btn" to="/harvests/new">Log harvest</NuxtLink>
+      <button v-if="auth.isFarmer" type="button" class="btn" @click="openHarvestCreate">Log harvest</button>
     </div>
     <div class="filter">
       <SelectField id="crop-filter" v-model="harvests.cropFilter" label="Filter by crop" :options="cropOptions" />
@@ -98,7 +99,7 @@ async function removeHarvest() {
       retryable
       @retry="retryHarvests"
     >
-      <NuxtLink v-if="auth.isFarmer" class="btn" to="/harvests/new">Log a harvest</NuxtLink>
+      <button v-if="auth.isFarmer" type="button" class="btn" @click="openHarvestCreate">Log a harvest</button>
     </StatusMessage>
     <p v-if="actionOk" class="alert success" role="status">{{ actionOk }}</p>
     <p v-if="actionError" class="alert error" role="alert">{{ actionError }}</p>
@@ -110,12 +111,13 @@ async function removeHarvest() {
         <template #notes="{ row }">{{ row.notes || '—' }}</template>
         <template #actions="{ row }">
           <div class="row-actions">
-            <NuxtLink
+            <button
+              type="button"
               class="btn secondary icon-action"
-              :to="`/harvests/${row.id}/edit`"
               :aria-label="`Edit ${row.crop_name} harvest of ${formatDate(row.harvest_date)}`"
               :title="`Edit ${row.crop_name} harvest`"
-            ><AppIcon name="edit" /></NuxtLink>
+              @click="openHarvestEdit(row.id)"
+            ><AppIcon name="edit" /></button>
             <button
               type="button"
               class="btn danger icon-action"
@@ -133,6 +135,7 @@ async function removeHarvest() {
       </DataTable>
     </template>
     <DeleteConfirmDialog
+      id="harvest-delete-confirmation"
       :open="harvestToDelete !== null"
       title="Delete this harvest?"
       :description="`Permanently delete the ${harvestToDelete?.label || 'selected'} harvest record? This action cannot be undone.`"

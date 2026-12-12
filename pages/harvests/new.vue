@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCropsStore } from '~/stores/crops'
 import { useHarvestsStore } from '~/stores/harvests'
+import { validateNewHarvestForm } from '~/utils/formValidation'
 
 useHead({ title: 'Log harvest' })
 definePageMeta({ roles: ['farmer'] })
@@ -17,21 +18,10 @@ const banner = reactive({ ok: '', fail: '' })
 const saving = ref(false)
 const cropOptions = computed(() => crops.items.map((c) => ({ value: c.id, label: c.name })))
 
-function validate() {
-  const crop = crops.items.find((c) => String(c.id) === form.crop_id)
-  errors.crop_id = crop ? '' : 'Choose a crop.'
-  if (!form.harvest_date) errors.harvest_date = 'Enter the harvest date.'
-  else if (form.harvest_date > todayISO()) errors.harvest_date = 'Harvest date cannot be in the future.'
-  else if (crop && form.harvest_date < crop.planted_on) errors.harvest_date = 'Harvest date cannot be before the planting date.'
-  else errors.harvest_date = ''
-  errors.quantity_kg = Number(form.quantity_kg) > 0 ? '' : 'Quantity must be greater than 0 kg.'
-  return !errors.crop_id && !errors.harvest_date && !errors.quantity_kg
-}
-
 async function submit() {
   banner.ok = ''
   banner.fail = ''
-  if (!validate()) return
+  if (!validateNewHarvestForm(form, errors, crops.items)) return
   saving.value = true
   try {
     const h = await harvests.add({

@@ -24,6 +24,8 @@ onBeforeUnmount(() => {
   <div :class="{ 'farmer-layout': auth.isFarmer }">
     <a class="skip-link" href="#main">Skip to main content</a>
     <AppHeader />
+    <CropFormDialog v-if="auth.isFarmer" />
+    <HarvestFormDialog v-if="auth.isFarmer" />
     <main id="main" class="container" tabindex="-1">
       <p v-if="!online" class="alert info offline-banner" role="status">
         You are offline. Check your connection before trying again.

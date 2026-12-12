@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCropsStore } from '~/stores/crops'
 import { useHarvestsStore } from '~/stores/harvests'
+import { validateHarvestDetails } from '~/utils/formValidation'
 
 useHead({ title: 'Edit harvest' })
 definePageMeta({ roles: ['farmer'] })
@@ -36,19 +37,10 @@ onMounted(async () => {
   }
 })
 
-function validate() {
-  const crop = crops.items.find((c) => c.id === cropId.value)
-  if (!form.harvest_date) errors.harvest_date = 'Enter the harvest date.'
-  else if (form.harvest_date > todayISO()) errors.harvest_date = 'Harvest date cannot be in the future.'
-  else if (crop && form.harvest_date < crop.planted_on.slice(0, 10)) errors.harvest_date = 'Harvest date cannot be before the planting date.'
-  else errors.harvest_date = ''
-  errors.quantity_kg = Number(form.quantity_kg) > 0 ? '' : 'Quantity must be greater than 0 kg.'
-  return !errors.harvest_date && !errors.quantity_kg
-}
-
 async function submit() {
   banner.fail = ''
-  if (!validate()) return
+  const crop = crops.items.find((c) => c.id === cropId.value)
+  if (!validateHarvestDetails(form, errors, crop)) return
   saving.value = true
   try {
     await harvests.update(route.params.id as string, {

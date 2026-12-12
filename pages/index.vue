@@ -8,6 +8,7 @@ useHead({ title: 'Dashboard' })
 const auth = useAuthStore()
 const crops = useCropsStore()
 const harvests = useHarvestsStore()
+const { openCropCreate, openHarvestCreate } = useRecordDialogs()
 const insights = reactive(useHarvestInsights())
 
 onMounted(() => {
@@ -34,14 +35,14 @@ function retryDashboard() {
     <h1>Dashboard</h1>
     <p v-if="auth.isAdmin" class="alert info">You are viewing every farmer's records. Admin access is read-only.</p>
     <nav v-if="auth.isFarmer" class="quick-actions" aria-label="Quick actions">
-      <NuxtLink class="quick-action" to="/harvests/new">
+      <button type="button" class="quick-action" @click="openHarvestCreate">
         <AppIcon name="harvests" />
         <span>Log harvest</span>
-      </NuxtLink>
-      <NuxtLink class="quick-action" to="/crops/new">
+      </button>
+      <button type="button" class="quick-action" @click="openCropCreate">
         <AppIcon name="crops" />
         <span>Add crop</span>
-      </NuxtLink>
+      </button>
       <button type="button" class="quick-action" disabled aria-label="Calendar, not available yet">
         <AppIcon name="calendar" />
         <span>Calendar</span>
@@ -115,7 +116,7 @@ function retryDashboard() {
         retryable
         @retry="retryDashboard"
       >
-        <NuxtLink v-if="auth.isFarmer" class="btn" to="/harvests/new">Log your first harvest</NuxtLink>
+        <button v-if="auth.isFarmer" type="button" class="btn" @click="openHarvestCreate">Log your first harvest</button>
       </StatusMessage>
       <DataTable v-if="recent.length" caption="Five most recent harvests" :columns="columns" :rows="recent">
         <template #harvest_date="{ row }">{{ formatDate(row.harvest_date) }}</template>
@@ -133,7 +134,7 @@ function retryDashboard() {
         retryable
         @retry="retryDashboard"
       >
-        <NuxtLink v-if="auth.isFarmer" class="btn" to="/crops/new">Add your first crop</NuxtLink>
+        <button v-if="auth.isFarmer" type="button" class="btn" @click="openCropCreate">Add your first crop</button>
       </StatusMessage>
       <DashboardCropOverview v-if="crops.items.length" :rows="insights.cropRows" :show-owner="auth.isAdmin" />
     </section>

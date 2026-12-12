@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useCropsStore } from '~/stores/crops'
+import { validateCropForm } from '~/utils/formValidation'
 
 useHead({ title: 'Add crop' })
 definePageMeta({ roles: ['farmer'] })
@@ -13,19 +14,10 @@ const banner = reactive({ ok: '', fail: '' })
 const saving = ref(false)
 const categories = ['Vegetable', 'Fruit', 'Grain', 'Root crop'].map((c) => ({ value: c, label: c }))
 
-function validate() {
-  errors.name = form.name.trim().length >= 2 ? '' : 'Crop name must be at least 2 characters.'
-  errors.category = form.category ? '' : 'Choose a category.'
-  if (!form.planted_on) errors.planted_on = 'Enter the planting date.'
-  else if (form.planted_on > todayISO()) errors.planted_on = 'Planting date cannot be in the future.'
-  else errors.planted_on = ''
-  return !errors.name && !errors.category && !errors.planted_on
-}
-
 async function submit() {
   banner.ok = ''
   banner.fail = ''
-  if (!validate()) return
+  if (!validateCropForm(form, errors)) return
   saving.value = true
   try {
     const crop = await crops.add({ ...form, name: form.name.trim(), field_location: form.field_location.trim() })

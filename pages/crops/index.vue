@@ -7,6 +7,7 @@ useHead({ title: 'Crops' })
 const auth = useAuthStore()
 const crops = useCropsStore()
 const { readError } = useApi()
+const { openCropCreate, openCropEdit } = useRecordDialogs()
 const deleteMode = useState('agritrack-delete-mode', () => false)
 const actionError = ref('')
 const actionOk = ref('')
@@ -72,7 +73,7 @@ async function removeCrop() {
   <div>
     <div class="toolbar">
       <h1>Crops</h1>
-      <NuxtLink v-if="auth.isFarmer" class="btn" to="/crops/new">Add crop</NuxtLink>
+      <button v-if="auth.isFarmer" type="button" class="btn" @click="openCropCreate">Add crop</button>
     </div>
     <p v-if="deleteMode && auth.isFarmer" class="alert info" role="status">
       Delete mode is on. Choose a delete icon to remove a crop. Edit actions remain available.
@@ -85,7 +86,7 @@ async function removeCrop() {
       retryable
       @retry="retryCrops"
     >
-      <NuxtLink v-if="auth.isFarmer" class="btn" to="/crops/new">Add your first crop</NuxtLink>
+      <button v-if="auth.isFarmer" type="button" class="btn" @click="openCropCreate">Add your first crop</button>
     </StatusMessage>
     <p v-if="actionOk" class="alert success" role="status">{{ actionOk }}</p>
     <p v-if="actionError" class="alert error" role="alert">{{ actionError }}</p>
@@ -94,12 +95,13 @@ async function removeCrop() {
       <template #field_location="{ row }">{{ row.field_location || '—' }}</template>
       <template #actions="{ row }">
         <div class="row-actions">
-          <NuxtLink
+          <button
+            type="button"
             class="btn secondary icon-action"
-            :to="`/crops/${row.id}/edit`"
             :aria-label="`Edit ${row.name}`"
             :title="`Edit ${row.name}`"
-          ><AppIcon name="edit" /></NuxtLink>
+            @click="openCropEdit(row.id)"
+          ><AppIcon name="edit" /></button>
           <button
             type="button"
             class="btn danger icon-action"
@@ -116,6 +118,7 @@ async function removeCrop() {
       </template>
     </DataTable>
     <DeleteConfirmDialog
+      id="crop-delete-confirmation"
       :open="cropToDelete !== null"
       :title="`Delete ${cropToDelete?.name || 'crop'}?`"
       description="This permanently removes the crop record. Crops with harvest records cannot be deleted."

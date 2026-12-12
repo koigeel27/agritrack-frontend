@@ -6,6 +6,7 @@ import { useHarvestsStore } from '~/stores/harvests'
 const auth = useAuthStore()
 const crops = useCropsStore()
 const harvests = useHarvestsStore()
+const { openCropCreate, openHarvestCreate } = useRecordDialogs()
 const route = useRoute()
 const open = ref(false)
 const actionMenuOpen = ref(false)
@@ -140,12 +141,12 @@ onBeforeUnmount(() => {
           <AppIcon name="plus" :size="26" />
         </button>
         <div v-if="actionMenuOpen" id="farmer-action-menu" class="farmer-action-menu">
-          <NuxtLink class="farmer-action-menu__item" to="/crops/new" @click="closeActionMenu">
+          <button type="button" class="farmer-action-menu__item" @click="openCropCreate(); closeActionMenu()">
             <AppIcon name="crops" :size="20" /> Add crop
-          </NuxtLink>
-          <NuxtLink class="farmer-action-menu__item" to="/harvests/new" @click="closeActionMenu">
+          </button>
+          <button type="button" class="farmer-action-menu__item" @click="openHarvestCreate(); closeActionMenu()">
             <AppIcon name="harvests" :size="20" /> Log harvest
-          </NuxtLink>
+          </button>
           <button
             type="button"
             class="farmer-action-menu__item"
