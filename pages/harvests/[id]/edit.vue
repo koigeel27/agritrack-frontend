@@ -70,7 +70,7 @@ async function submit() {
       <p v-if="banner.fail" class="alert error" role="alert">{{ banner.fail }}</p>
       <p class="muted">Crop: <strong>{{ cropName }}</strong></p>
       <FormField id="harvest_date" v-model="form.harvest_date" label="Harvest date" type="date" required :max="todayISO()" :error="errors.harvest_date" />
-      <FormField id="quantity_kg" v-model="form.quantity_kg" label="Quantity (kg)" type="number" step="0.1" required :error="errors.quantity_kg" />
+      <FormField id="quantity_kg" v-model="form.quantity_kg" label="Quantity (kg)" type="number" step="0.01" required :error="errors.quantity_kg" />
       <FormField id="notes" v-model="form.notes" label="Notes" hint="For example: second picking" />
       <div class="actions">
         <button class="btn" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button>

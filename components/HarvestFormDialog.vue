@@ -239,7 +239,7 @@ async function retryLoad() {
           v-model="form.quantity_kg"
           label="Quantity (kg)"
           type="number"
-          step="0.1"
+          step="0.01"
           required
           :error="errors.quantity_kg"
         />

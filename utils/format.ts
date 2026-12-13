@@ -5,7 +5,7 @@ export function formatDate(iso: string | null | undefined): string {
 }
 
 export function formatKg(n: number): string {
-  return `${n.toLocaleString('en-PH', { maximumFractionDigits: 1 })} kg`
+  return `${n.toLocaleString('en-PH', { maximumFractionDigits: 2 })} kg`
 }
 
 export function todayISO(): string {
