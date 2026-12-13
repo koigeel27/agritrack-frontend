@@ -54,7 +54,8 @@ async function loadCrop(recordId: number, requestId: number) {
   loading.value = true
   loadError.value = ''
   try {
-    const crop = await crops.getOne(recordId)
+    const cachedCrop = crops.items.find((item) => item.id === recordId)
+    const crop = cachedCrop ?? await crops.getOne(recordId)
     if (cropRequest.value?.requestId !== requestId) return
     Object.assign(form, {
       name: crop.name,

@@ -89,7 +89,8 @@ async function loadHarvest(recordId: number, requestId: number) {
       loadError.value = cropError
       return
     }
-    const harvest = await harvests.getOne(recordId)
+    const cachedHarvest = harvests.items.find((item) => item.id === recordId)
+    const harvest = cachedHarvest ?? await harvests.getOne(recordId)
     if (harvestRequest.value?.requestId !== requestId) return
     cropId.value = harvest.crop_id
     cropName.value = harvest.crop_name
