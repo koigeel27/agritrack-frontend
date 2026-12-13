@@ -47,17 +47,16 @@ const columns = computed(() => [
 
 .more {
   margin: 12px 0 0;
-  color: #fff;
+  color: var(--muted);
   font-size: 0.9rem;
-  text-shadow: 0 1px 3px rgba(10, 28, 19, 0.9), 0 2px 9px rgba(10, 28, 19, 0.55);
 }
 
 .more a {
-  color: #fff;
+  color: var(--brand-deep);
   font-weight: 650;
 }
 
 .more a:hover {
-  color: var(--sage-200);
+  color: var(--forest);
 }
 </style>

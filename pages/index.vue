@@ -31,8 +31,11 @@ function retryDashboard() {
 </script>
 
 <template>
-  <div>
-    <h1>Dashboard</h1>
+  <div class="dashboard-page">
+    <header class="dashboard-intro">
+      <h1>Dashboard</h1>
+      <p>Your crops and harvests at a glance.</p>
+    </header>
     <p v-if="auth.isAdmin" class="alert info">You are viewing every farmer's records. Admin access is read-only.</p>
     <nav v-if="auth.isFarmer" class="quick-actions" aria-label="Quick actions">
       <button type="button" class="quick-action" @click="openHarvestCreate">
@@ -142,21 +145,52 @@ function retryDashboard() {
 </template>
 
 <style scoped>
-/* Summary strip: four cells joined by 1px rules inside one rounded frame. */
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--border);
-  box-shadow: 0 3px 12px rgba(28, 54, 35, 0.035);
+  gap: 14px;
+}
+
+.dashboard-intro {
+  margin-bottom: 4px;
+}
+
+.dashboard-intro h1 {
+  margin-bottom: 5px;
+}
+
+.dashboard-intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.quick-actions {
+  gap: 14px;
+  margin: 22px 0 28px;
+}
+
+.quick-action {
+  min-height: 86px;
+  gap: 7px;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(28, 54, 35, 0.045);
+  font-size: 0.84rem;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.quick-action:hover:not(:disabled) {
+  box-shadow: 0 5px 14px rgba(28, 54, 35, 0.09);
+}
+
+.quick-action :deep(svg) {
+  width: 25px;
+  height: 25px;
 }
 
 .trend-card__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 20px;
@@ -185,6 +219,10 @@ function retryDashboard() {
 
 .trend-card__empty {
   margin: 0;
+}
+
+.trend-card {
+  padding: clamp(18px, 2.8vw, 28px);
 }
 
 /* Weekly / Monthly switch */
@@ -220,7 +258,12 @@ function retryDashboard() {
 .insight-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: 14px;
+}
+
+.insight-grid > .card {
+  height: 100%;
+  padding: 24px;
 }
 
 .card-title {
@@ -242,11 +285,27 @@ function retryDashboard() {
 
 @media (max-width: 520px) {
   .kpi-strip {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .trend-card__value {
     font-size: 1.6rem;
+  }
+
+  .insight-grid > .card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .quick-actions {
+    gap: 6px;
+  }
+
+  .quick-action {
+    padding-inline: 2px;
+    font-size: 0.76rem;
   }
 }
 </style>

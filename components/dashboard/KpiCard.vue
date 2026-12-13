@@ -52,8 +52,12 @@ defineProps<{
   align-items: flex-start;
   gap: 14px;
   min-width: 0;
+  min-height: 132px;
   padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: #fff;
+  box-shadow: 0 3px 12px rgba(28, 54, 35, 0.045);
 }
 
 .kpi__icon {
@@ -69,6 +73,7 @@ defineProps<{
 }
 
 .kpi__body {
+  flex: 1;
   min-width: 0;
 }
 
@@ -135,5 +140,42 @@ defineProps<{
   color: #5f6d64;
   font-size: 0.84rem;
   line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .kpi {
+    min-height: 0;
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px;
+  }
+
+  .kpi__icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .kpi__label {
+    font-size: 0.78rem;
+  }
+
+  .kpi__value {
+    font-size: clamp(1.15rem, 5vw, 1.45rem);
+  }
+
+  .kpi__hint {
+    font-size: 0.76rem;
+  }
+
+  .kpi__trend {
+    padding-inline: 6px;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .kpi {
+    padding: 12px;
+  }
 }
 </style>
