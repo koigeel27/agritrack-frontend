@@ -299,7 +299,7 @@ main.container {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 10px 17px;
   border: 1px solid var(--green-800);
   border-radius: var(--radius-sm);
@@ -517,7 +517,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 48px;
   padding: 9px 13px;
   border: 0;
   border-radius: 8px;
@@ -547,7 +547,7 @@ textarea {
 
 .nav-toggle {
   display: none;
-  min-height: 42px;
+  min-height: 48px;
   padding: 8px 13px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 8px;
@@ -1237,7 +1237,7 @@ table tbody tr {
   width: min(100% - 30px, 1120px);
   min-height: calc(100vh - 178px);
   margin: 0 auto;
-  padding: 28px clamp(18px, 4vw, 36px) 112px;
+  padding: 28px clamp(18px, 4vw, 36px) 48px;
   border: 1px solid var(--sage-100);
   border-radius: 22px;
   background: #fff;
@@ -1265,12 +1265,8 @@ table tbody tr {
   color: #fff;
 }
 
-.farmer-layout .nav--farmer {
-  display: none;
-}
-
 .farmer-mobile-signout {
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
   min-width: 48px;
@@ -1366,7 +1362,7 @@ table tbody tr {
   right: 50%;
   bottom: max(10px, env(safe-area-inset-bottom));
   z-index: 30;
-  display: grid;
+  display: none;
   width: min(100% - 30px, 560px);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 5px;
@@ -1391,7 +1387,7 @@ table tbody tr {
   background: transparent;
   color: #526157;
   font: inherit;
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
@@ -1403,9 +1399,9 @@ table tbody tr {
 }
 
 .farmer-bottom-nav__link:disabled {
-  color: #7b877e;
+  color: var(--muted);
   cursor: not-allowed;
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .quick-actions {
@@ -1442,9 +1438,11 @@ table tbody tr {
 }
 
 .quick-action:disabled {
-  color: #6b756d;
+  border-color: var(--border);
+  background: #f8faf8;
+  color: var(--muted);
   cursor: not-allowed;
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .icon-action {
@@ -1478,10 +1476,18 @@ table tbody tr {
     padding-bottom: 18px;
   }
 
+  .farmer-mobile-signout {
+    display: inline-flex;
+  }
+
+  .farmer-bottom-nav {
+    display: grid;
+  }
+
   .farmer-layout main.container {
     width: min(100% - 30px, 1120px);
     margin-top: -12px;
-    padding-top: 24px;
+    padding: 24px clamp(18px, 4vw, 36px) 112px;
     border-radius: 20px 20px 0 0;
   }
 

@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
           <NuxtLink to="/crops">Crops</NuxtLink>
           <NuxtLink to="/harvests">Harvests</NuxtLink>
           <button type="button" class="nav-logout" @click="logout">
-            Sign out ({{ auth.user?.full_name }}, {{ auth.user?.role }})
+            Sign out<span v-if="!auth.isFarmer"> ({{ auth.user?.full_name }}, {{ auth.user?.role }})</span>
           </button>
         </nav>
       </template>
