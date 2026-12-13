@@ -15,6 +15,7 @@ const emit = defineEmits<{
 }>()
 
 const dialog = ref<HTMLDialogElement | null>(null)
+const returnFocusTo = ref<HTMLElement | null>(null)
 
 watch(
   () => props.open,
@@ -23,8 +24,16 @@ watch(
     const element = dialog.value
     if (!element) return
 
-    if (open && !element.open) element.showModal()
-    else if (!open && element.open) element.close()
+    if (open && !element.open) {
+      returnFocusTo.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      element.showModal()
+      element.querySelector<HTMLElement>('.confirm-dialog__actions .btn.secondary')?.focus()
+    } else if (!open && element.open) {
+      element.close()
+      await nextTick()
+      if (returnFocusTo.value?.isConnected) returnFocusTo.value.focus()
+      returnFocusTo.value = null
+    }
   },
   { immediate: true }
 )

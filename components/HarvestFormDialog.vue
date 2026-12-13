@@ -110,6 +110,11 @@ async function loadHarvest(recordId: number, requestId: number) {
 
 const isDirty = computed(() => initialValues !== '' && JSON.stringify(form) !== initialValues)
 
+async function focusFirstInvalidField() {
+  await nextTick()
+  document.querySelector<HTMLElement>('.form-dialog[open] [aria-invalid="true"]')?.focus()
+}
+
 function requestClose() {
   if (saving.value) return
   if (isDirty.value && !saved.value) {
@@ -131,7 +136,10 @@ async function saveHarvest() {
   const valid = currentRequest.mode === 'create'
     ? validateNewHarvestForm(form, errors, crops.items)
     : validateHarvestDetails(form, errors, crops.items.find((crop) => crop.id === cropId.value))
-  if (!valid) return
+  if (!valid) {
+    await focusFirstInvalidField()
+    return
+  }
 
   const payload: NewHarvest = {
     crop_id: Number(form.crop_id),
@@ -204,7 +212,7 @@ async function retryLoad() {
         <p>You need a crop first.</p>
         <button type="button" class="btn secondary" @click="openCropCreate">Add crop</button>
       </div>
-      <form v-else novalidate @submit.prevent="saveHarvest">
+      <form v-else novalidate :aria-busy="saving" @submit.prevent="saveHarvest">
         <p v-if="formError" class="alert error" role="alert">{{ formError }}</p>
         <SelectField
           v-if="harvestRequest?.mode === 'create'"

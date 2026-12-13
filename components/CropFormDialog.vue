@@ -73,6 +73,11 @@ async function loadCrop(recordId: number, requestId: number) {
 
 const isDirty = computed(() => initialValues !== '' && JSON.stringify(form) !== initialValues)
 
+async function focusFirstInvalidField() {
+  await nextTick()
+  document.querySelector<HTMLElement>('.form-dialog[open] [aria-invalid="true"]')?.focus()
+}
+
 function requestClose() {
   if (saving.value) return
   if (isDirty.value && !saved.value) {
@@ -91,7 +96,10 @@ async function saveCrop() {
   const currentRequest = cropRequest.value
   if (!currentRequest || saving.value || loading.value || saved.value) return
   formError.value = ''
-  if (!validateCropForm(form, errors)) return
+  if (!validateCropForm(form, errors)) {
+    await focusFirstInvalidField()
+    return
+  }
 
   const payload: NewCrop = {
     name: form.name.trim(),
@@ -151,7 +159,7 @@ async function retryLoad() {
           <button type="button" class="btn" @click="close">Done</button>
         </div>
       </div>
-      <form v-else novalidate @submit.prevent="saveCrop">
+      <form v-else novalidate :aria-busy="saving" @submit.prevent="saveCrop">
         <p v-if="formError" class="alert error" role="alert">{{ formError }}</p>
         <FormField id="dialog-crop-name" v-model="form.name" label="Crop name" required :error="errors.name" />
         <SelectField
