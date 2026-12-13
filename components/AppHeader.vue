@@ -12,6 +12,8 @@ const open = ref(false)
 const actionMenuOpen = ref(false)
 const actionMenuRoot = ref<HTMLElement | null>(null)
 const actionButton = ref<HTMLButtonElement | null>(null)
+const navToggleButton = ref<HTMLButtonElement | null>(null)
+const mainNav = ref<HTMLElement | null>(null)
 const deleteMode = useState('agritrack-delete-mode', () => false)
 const signedOut = computed(() => !auth.isLoggedIn)
 const firstName = computed(() => auth.user?.full_name.trim().split(/\s+/)[0] || 'farmer')
@@ -55,15 +57,21 @@ async function toggleDeleteMode() {
 }
 
 function handleOutsidePointer(event: PointerEvent) {
-  if (event.target instanceof Node && actionMenuRoot.value && !actionMenuRoot.value.contains(event.target)) {
-    closeActionMenu()
+  if (!(event.target instanceof Node)) return
+  if (actionMenuRoot.value && !actionMenuRoot.value.contains(event.target)) closeActionMenu()
+  if (open.value && !mainNav.value?.contains(event.target) && !navToggleButton.value?.contains(event.target)) {
+    open.value = false
   }
 }
 
 function handleEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && actionMenuOpen.value) {
+  if (event.key !== 'Escape') return
+  if (actionMenuOpen.value) {
     closeActionMenu()
     actionButton.value?.focus()
+  } else if (open.value) {
+    open.value = false
+    navToggleButton.value?.focus()
   }
 }
 
@@ -106,12 +114,15 @@ onBeforeUnmount(() => {
       <template v-if="auth.isLoggedIn">
         <button
           v-if="!auth.isFarmer"
+          ref="navToggleButton"
           class="nav-toggle"
+          type="button"
           :aria-expanded="open"
           aria-controls="main-nav"
           @click="open = !open"
         >Menu</button>
         <nav
+          ref="mainNav"
           id="main-nav"
           class="nav"
           :class="{ open, 'nav--farmer': auth.isFarmer }"
