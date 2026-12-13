@@ -1,3 +1,4 @@
+
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { useCropsStore } from '~/stores/crops'
@@ -8,109 +9,276 @@ useHead({ title: 'Dashboard' })
 const auth = useAuthStore()
 const crops = useCropsStore()
 const harvests = useHarvestsStore()
+
 const { openCropCreate, openHarvestCreate } = useRecordDialogs()
+
 const insights = reactive(useHarvestInsights())
+const cropDataAvailable = ref(false)
+const harvestDataAvailable = ref(false)
+
+watch(
+  () => auth.token,
+  () => {
+    cropDataAvailable.value = false
+    harvestDataAvailable.value = false
+  }
+)
+
+async function refreshDashboardData() {
+  const accountToken = auth.token
+  await Promise.all([crops.fetchAll(), harvests.fetchAll()])
+
+  if (auth.token === accountToken) {
+    cropDataAvailable.value = crops.items.length > 0 || (!crops.loading && !crops.error)
+    harvestDataAvailable.value = harvests.items.length > 0 || (!harvests.loading && !harvests.error)
+  }
+}
 
 onMounted(() => {
-  crops.fetchAll()
-  harvests.fetchAll()
+  refreshDashboardData()
 })
 
-const recent = computed(() => harvests.items.slice(0, 5))
+const recent = computed(
+  () => harvests.items.slice(0, 5)
+)
+
 const columns = computed(() => [
   { key: 'harvest_date', label: 'Date' },
   { key: 'crop_name', label: 'Crop' },
-  ...(auth.isAdmin ? [{ key: 'owner_name', label: 'Farmer' }] : []),
-  { key: 'quantity_kg', label: 'Quantity', align: 'right' as const }
+  ...(auth.isAdmin
+    ? [{ key: 'owner_name', label: 'Farmer' }]
+    : []),
+  {
+    key: 'quantity_kg',
+    label: 'Quantity',
+    align: 'right' as const
+  }
 ])
 
 function retryDashboard() {
-  crops.fetchAll()
-  harvests.fetchAll()
+  refreshDashboardData()
 }
 </script>
 
 <template>
   <div class="dashboard-page">
+
+    <!-- Dashboard introduction -->
     <header class="dashboard-intro">
       <h1>Dashboard</h1>
-      <p>Your crops and harvests at a glance.</p>
+
+      <p>
+        Your crops and harvests at a glance.
+      </p>
     </header>
-    <p v-if="auth.isAdmin" class="alert info">You are viewing every farmer's records. Admin access is read-only.</p>
-    <nav v-if="auth.isFarmer" class="quick-actions" aria-label="Quick actions">
-      <button type="button" class="quick-action" @click="openHarvestCreate">
+
+    <!-- Admin information -->
+    <p
+      v-if="auth.isAdmin"
+      class="alert info"
+    >
+      You are viewing every farmer's records.
+      Admin access is read-only.
+    </p>
+
+    <!-- Farmer quick actions -->
+    <nav
+      v-if="auth.isFarmer"
+      class="quick-actions"
+      aria-label="Quick actions"
+    >
+      <button
+        type="button"
+        class="quick-action"
+        @click="openHarvestCreate"
+      >
         <AppIcon name="harvests" />
+
         <span>Log harvest</span>
       </button>
-      <button type="button" class="quick-action" @click="openCropCreate">
+
+      <button
+        type="button"
+        class="quick-action"
+        @click="openCropCreate"
+      >
         <AppIcon name="crops" />
+
         <span>Add crop</span>
       </button>
-      <button type="button" class="quick-action" disabled aria-label="Calendar, not available yet">
+
+      <!-- Enabled Calendar link -->
+      <NuxtLink
+        class="quick-action"
+        to="/calendar"
+      >
         <AppIcon name="calendar" />
+
         <span>Calendar</span>
-      </button>
-      <NuxtLink class="quick-action" to="/#analytics">
+      </NuxtLink>
+
+      <NuxtLink
+        class="quick-action"
+        to="/#analytics"
+      >
         <AppIcon name="reports" />
+
         <span>Reports</span>
       </NuxtLink>
     </nav>
 
-    <div v-if="!crops.loading && !harvests.loading && !crops.error && !harvests.error" class="kpi-strip" role="group" aria-label="Summary">
-      <DashboardKpiCard label="Crops" icon="sprout" :value="crops.total" :hint="insights.cropsHint" />
-      <DashboardKpiCard label="Harvest records" icon="records" :value="harvests.items.length" :hint="insights.recordsHint" />
+    <!-- Summary cards -->
+    <div
+      v-if="cropDataAvailable || harvestDataAvailable"
+      class="kpi-strip"
+      role="group"
+      aria-label="Summary"
+    >
       <DashboardKpiCard
+        v-if="cropDataAvailable"
+        label="Crops"
+        icon="sprout"
+        :value="crops.total"
+        :hint="insights.cropsHint"
+      />
+
+      <DashboardKpiCard
+        v-if="harvestDataAvailable"
+        label="Harvest records"
+        icon="records"
+        :value="harvests.items.length"
+        :hint="insights.recordsHint"
+      />
+
+      <DashboardKpiCard
+        v-if="harvestDataAvailable"
         label="Total harvested"
         icon="weight"
         :value="formatKg(harvests.allTotalKg)"
         :hint="insights.totalHint"
         :trend="insights.monthTrend"
       />
-      <DashboardKpiCard label="Latest harvest" icon="calendar" :value="formatDate(harvests.latestDate)" :hint="insights.latestHint" />
+
+      <DashboardKpiCard
+        v-if="harvestDataAvailable"
+        label="Latest harvest"
+        icon="calendar"
+        :value="formatDate(harvests.latestDate)"
+        :hint="insights.latestHint"
+      />
     </div>
 
+    <!-- Analytics -->
     <div id="analytics">
-      <section v-if="insights.hasHarvests" aria-labelledby="trend-title">
-        <h2 id="trend-title">Harvest yield over time</h2>
+
+      <!-- Harvest trend -->
+      <section
+        v-if="insights.hasHarvests"
+        aria-labelledby="trend-title"
+      >
+        <h2 id="trend-title">
+          Harvest yield over time
+        </h2>
+
         <div class="card trend-card">
           <div class="trend-card__head">
             <div>
-              <p class="trend-card__value">{{ formatKg(harvests.allTotalKg) }}</p>
-              <p class="trend-card__range">{{ insights.trendRange }}</p>
+              <p class="trend-card__value">
+                {{ formatKg(harvests.allTotalKg) }}
+              </p>
+
+              <p class="trend-card__range">
+                {{ insights.trendRange }}
+              </p>
             </div>
-            <div class="seg" role="group" aria-label="Group harvests by">
-              <button type="button" class="seg__btn" :aria-pressed="insights.period === 'weekly'" @click="insights.period = 'weekly'">Weekly</button>
-              <button type="button" class="seg__btn" :aria-pressed="insights.period === 'monthly'" @click="insights.period = 'monthly'">Monthly</button>
+
+            <div
+              class="seg"
+              role="group"
+              aria-label="Group harvests by"
+            >
+              <button
+                type="button"
+                class="seg__btn"
+                :aria-pressed="insights.period === 'weekly'"
+                @click="insights.period = 'weekly'"
+              >
+                Weekly
+              </button>
+
+              <button
+                type="button"
+                class="seg__btn"
+                :aria-pressed="insights.period === 'monthly'"
+                @click="insights.period = 'monthly'"
+              >
+                Monthly
+              </button>
             </div>
           </div>
+
           <DashboardTrendChart
             v-if="insights.trend.length > 1"
             :points="insights.trend"
-            :label="`Harvest yield by ${insights.period === 'weekly' ? 'week' : 'month'}`"
+            :label="`Harvest yield by ${
+              insights.period === 'weekly' ? 'week' : 'month'
+            }`"
           />
-          <p v-else class="muted trend-card__empty">
-            Harvests logged in two or more {{ insights.period === 'weekly' ? 'weeks' : 'months' }} will appear here as a trend.
+
+          <p
+            v-else
+            class="muted trend-card__empty"
+          >
+            Harvests logged in two or more
+            {{ insights.period === 'weekly' ? 'weeks' : 'months' }}
+            will appear here as a trend.
           </p>
         </div>
       </section>
 
-      <section v-if="insights.hasHarvests" aria-labelledby="mix-title">
-        <h2 id="mix-title">Where the harvest comes from</h2>
+      <!-- Crop analytics -->
+      <section
+        v-if="insights.hasHarvests"
+        aria-labelledby="mix-title"
+      >
+        <h2 id="mix-title">
+          Where the harvest comes from
+        </h2>
+
         <div class="insight-grid">
           <div class="card">
-            <h3 class="card-title">Yield by crop</h3>
-            <DashboardBarList :rows="insights.byCrop" />
+            <h3 class="card-title">
+              Yield by crop
+            </h3>
+
+            <DashboardBarList
+              :rows="insights.byCrop"
+            />
           </div>
+
           <div class="card">
-            <h3 class="card-title">Yield by category</h3>
-            <DashboardDonutChart :slices="insights.byCategory" :total="harvests.allTotalKg" />
+            <h3 class="card-title">
+              Yield by category
+            </h3>
+
+            <DashboardDonutChart
+              :slices="insights.byCategory"
+              :total="harvests.allTotalKg"
+            />
           </div>
         </div>
       </section>
     </div>
 
+    <!-- Recent harvests -->
     <section aria-labelledby="recent-title">
-      <h2 id="recent-title">Recent harvests</h2>
+      <h2 id="recent-title">
+        Recent harvests
+      </h2>
+      <p v-if="harvests.stale && harvests.items.length" class="alert info" role="status">
+        Showing previously loaded harvest records. The latest refresh failed.
+      </p>
+
       <StatusMessage
         :loading="harvests.loading"
         :error="harvests.error"
@@ -119,16 +287,41 @@ function retryDashboard() {
         retryable
         @retry="retryDashboard"
       >
-        <button v-if="auth.isFarmer" type="button" class="btn" @click="openHarvestCreate">Log your first harvest</button>
+        <button
+          v-if="auth.isFarmer"
+          type="button"
+          class="btn"
+          @click="openHarvestCreate"
+        >
+          Log your first harvest
+        </button>
       </StatusMessage>
-      <DataTable v-if="recent.length" caption="Five most recent harvests" :columns="columns" :rows="recent">
-        <template #harvest_date="{ row }">{{ formatDate(row.harvest_date) }}</template>
-        <template #quantity_kg="{ row }">{{ formatKg(row.quantity_kg) }}</template>
+
+      <DataTable
+        v-if="recent.length"
+        caption="Five most recent harvests"
+        :columns="columns"
+        :rows="recent"
+      >
+        <template #harvest_date="{ row }">
+          {{ formatDate(row.harvest_date) }}
+        </template>
+
+        <template #quantity_kg="{ row }">
+          {{ formatKg(row.quantity_kg) }}
+        </template>
       </DataTable>
     </section>
 
+    <!-- Crop status -->
     <section aria-labelledby="status-title">
-      <h2 id="status-title">Crop status</h2>
+      <h2 id="status-title">
+        Crop status
+      </h2>
+      <p v-if="crops.stale && crops.items.length" class="alert info" role="status">
+        Showing previously loaded crop records. The latest refresh failed.
+      </p>
+
       <StatusMessage
         :loading="crops.loading"
         :error="crops.error"
@@ -137,10 +330,23 @@ function retryDashboard() {
         retryable
         @retry="retryDashboard"
       >
-        <button v-if="auth.isFarmer" type="button" class="btn" @click="openCropCreate">Add your first crop</button>
+        <button
+          v-if="auth.isFarmer"
+          type="button"
+          class="btn"
+          @click="openCropCreate"
+        >
+          Add your first crop
+        </button>
       </StatusMessage>
-      <DashboardCropOverview v-if="crops.items.length" :rows="insights.cropRows" :show-owner="auth.isAdmin" />
+
+      <DashboardCropOverview
+        v-if="crops.items.length"
+        :rows="insights.cropRows"
+        :show-owner="auth.isAdmin"
+      />
     </section>
+
   </div>
 </template>
 
@@ -176,7 +382,10 @@ function retryDashboard() {
   border-radius: 16px;
   box-shadow: 0 2px 8px rgba(28, 54, 35, 0.045);
   font-size: 0.84rem;
-  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .quick-action:hover:not(:disabled) {
